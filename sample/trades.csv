@@ -1,0 +1,21 @@
+code,name,date,type,qty,price,currency,brokerage,fx,value_aud,group
+KOAL,Koala Top 200 Fund (made up),2019-01-18,Buy,120,77.74,AUD,9.5,1,9338.30,Equities - Aus
+WATL,Wattle Bank (made up),2019-03-15,Buy,150,39.57,AUD,9.5,1,5945.00,Equities - Aus
+BNKS,Banksia Mining (made up),2019-06-07,Buy,900,8.49,AUD,9.5,1,7650.50,Equities - Aus
+WMBT,Wombat World Fund (made up),2019-10-11,Buy,160,60.09,AUD,9.5,1,9623.90,Equities - International
+KOAL,Koala Top 200 Fund (made up),2020-03-06,Buy,90,88.53,AUD,9.5,1,7977.20,Equities - Aus
+WMBT,Wombat World Fund (made up),2020-04-10,Buy,140,57.01,AUD,9.5,1,7990.90,Equities - International
+WATL,Wattle Bank (made up),2020-07-17,Reinvestment,4,28.46,AUD,0,1,113.84,Equities - Aus
+PLTY,Platypus Tech (made up),2020-10-30,Buy,25,535.89,AUD,9.5,1,13406.75,Equities - International
+BNKS,Banksia Mining (made up),2021-04-09,Sell,-400,12.85,AUD,9.5,1,-5130.50,Equities - Aus
+WMBT,Wombat World Fund (made up),2021-09-10,Buy,110,86.36,AUD,9.5,1,9509.10,Equities - International
+PLTY,Platypus Tech (made up),2022-01-14,Split,225,,AUD,,,,Equities - International
+KOAL,Koala Top 200 Fund (made up),2022-05-13,Buy,100,67.98,AUD,9.5,1,6807.50,Equities - Aus
+WATL,Wattle Bank (made up),2022-08-26,Sell,-60,31.28,AUD,9.5,1,-1867.30,Equities - Aus
+PLTY,Platypus Tech (made up),2023-01-27,Buy,200,42.71,AUD,9.5,1,8551.50,Equities - International
+WMBT,Wombat World Fund (made up),2023-08-11,Buy,90,107.18,AUD,9.5,1,9655.70,Equities - International
+BNKS,Banksia Mining (made up),2024-01-12,Sell,-500,38.9,AUD,9.5,1,-19440.50,Equities - Aus
+KOAL,Koala Top 200 Fund (made up),2024-06-21,Buy,80,68.63,AUD,9.5,1,5499.90,Equities - Aus
+WATL,Wattle Bank (made up),2024-12-13,Buy,70,36.62,AUD,9.5,1,2572.90,Equities - Aus
+WMBT,Wombat World Fund (made up),2025-06-06,Sell,-100,120.21,AUD,9.5,1,-12011.50,Equities - International
+KOAL,Koala Top 200 Fund (made up),2025-11-28,Buy,60,76.22,AUD,9.5,1,4582.70,Equities - Aus
