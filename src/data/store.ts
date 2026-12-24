@@ -3,6 +3,15 @@ import type { Plan } from '../engine/projection';
 import type { PricePoint, Weights } from '../engine/types';
 import { NO_FILES, type FileKind, type Files } from './files';
 
+export interface CashPlan {
+  /** Yearly living costs in today's dollars. Null until the person enters their own. */
+  living: number | null;
+  /** Share of the portfolio taken out each year in the drawing case. */
+  drawRate: number;
+  /** Years of past dividends to average. */
+  averageYears: number;
+}
+
 /** What one person has changed. A database per login can replace this file later. */
 export interface Saved {
   /** Files the person imported. Anything else comes from the starting data, so updates to that still show. */
@@ -11,6 +20,7 @@ export interface Saved {
   typedPrices: PricePoint[];
   weights: Weights;
   plan: Plan;
+  cash: CashPlan;
 }
 
 const PREFIX = isSample ? 'portfolio-check' : 'portfolio-check:private';
@@ -22,6 +32,7 @@ export const startingState = (): Saved => ({
   typedPrices: [],
   weights: { us: 60, asx: 40 },
   plan: { annualReturn: 0.07, contribution: 1000, frequency: 'month', years: 20, inflation: 0.025, growContribution: true, todaysDollars: true },
+  cash: { living: null, drawRate: 0.04, averageYears: 3 },
 });
 
 /** Real files are never mixed with the made-up ones, so the first import clears the sample. */

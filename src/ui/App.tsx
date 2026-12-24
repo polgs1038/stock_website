@@ -4,13 +4,14 @@ import { clear, currentFiles, load, save, showsSample, startingState, type Saved
 import { blend } from '../engine/blend';
 import { compareWithIndex } from '../engine/portfolio';
 import { checkTrades } from '../engine/tradeCheck';
+import { Cashflow } from './Cashflow';
 import { DataPage } from './DataPage';
 import { IndexPicker } from './IndexPicker';
 import { Overview } from './Overview';
 import { Projection } from './Projection';
 import { Trades } from './Trades';
 
-const PAGES = { overview: 'Overview', trades: 'Trades', projection: 'Projection', data: 'Data' } as const;
+const PAGES = { overview: 'Overview', trades: 'Trades', projection: 'Projection', cashflow: 'Cashflow', data: 'Data' } as const;
 type Page = keyof typeof PAGES;
 
 export function App() {
@@ -62,6 +63,10 @@ export function App() {
         : <p className="empty">Import {need ?? (data.valuations.length ? 'index levels that cover all your dates' : 'your portfolio values')} on the Data page to see this.</p>)}
       {page === 'trades' && (check && !need ? <Trades check={check} weights={weights} /> : <p className="empty">Import {need} on the Data page to see this.</p>)}
       {page === 'projection' && <Projection start={latest ? { day: latest.day, value: latest.portfolio } : null} plan={state.plan} onChange={(plan) => update({ ...state, plan })} />}
+      {page === 'cashflow' && (check && latest && !need
+        ? <Cashflow holdings={check.holdings} dividends={data.dividends} valuations={data.valuations} plan={state.plan} cash={state.cash}
+            onChange={(cash) => update({ ...state, cash })} onEditPlan={() => setPage('projection')} />
+        : <p className="empty">Import {need ?? 'your portfolio values'} on the Data page to see this.</p>)}
       {page === 'data' && (
         <DataPage files={files} sample={sample} holdings={check?.holdings ?? []} lastDay={index?.end ?? null} onFile={importFile}
           onPrice={(p) => update({ ...state, typedPrices: [...state.typedPrices, p] })}
