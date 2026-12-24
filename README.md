@@ -1,11 +1,12 @@
 # Portfolio check
 
-A simple stock performance site for Australian investors. This version does four things:
+A simple stock performance site for Australian investors. This version does five things:
 
 - **Imports trades** from a CSV file, including splits, mergers and foreign shares.
 - **Checks each trade** against the same money in an index over the same days.
 - **Compares the portfolio** with an index you mix yourself, such as 60% US and 40% Australia.
 - **Projects the portfolio** forward from an assumed return and a regular contribution.
+- **Estimates cashflow** from past dividends, and the year it could cover living costs.
 
 Everything runs in the browser. There is no server, login or live price feed yet.
 

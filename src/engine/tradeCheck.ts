@@ -63,6 +63,8 @@ export interface Holding {
   name: string;
   qty: number;
   lastPrice: { day: Day; price: number } | null;
+  /** Splits and consolidations while held. A ratio of 10 means one unit became ten. */
+  splits: { day: Day; ratio: number }[];
 }
 
 export interface TradeCheck {
@@ -190,7 +192,7 @@ export function checkTrades(trades: Trade[], prices: PricePoint[], index: IndexL
     return score(trade, [{ day: last.day, cost: -trade.value, shares, dividends: income(spans, 1, last.day) }], index, null, 'sell', known(spans));
   });
 
-  const holdings = [...names].map(([code, name]) => ({ code, name, qty: held(code), lastPrice: latest.get(code) ?? null }));
+  const holdings = [...names].map(([code, name]) => ({ code, name, qty: held(code), lastPrice: latest.get(code) ?? null, splits: splits.get(code) ?? [] }));
   return { buys, sells, holdings, warnings, noDividends: [...noDividends].sort() };
 }
 
