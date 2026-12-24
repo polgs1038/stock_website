@@ -34,6 +34,10 @@ interface Props {
   marker?: { day: number; label: string };
 }
 
+/** The last row of each calendar year, to keep a table short. */
+export const yearEnds = (rows: ChartRow[]): ChartRow[] =>
+  rows.filter((r, i) => yearOf(r.day) !== (rows[i + 1] && yearOf(rows[i + 1]!.day)));
+
 function niceStep(max: number): number {
   const raw = max / 4;
   const power = 10 ** Math.floor(Math.log10(raw));

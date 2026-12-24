@@ -1,15 +1,14 @@
-import { formatDay, yearOf } from '../engine/dates';
+import { formatDay } from '../engine/dates';
 import type { Comparison } from '../engine/portfolio';
 import { blendName, money, percent } from './format';
 import type { Weights } from '../engine/types';
-import { LineChart, type ChartRow } from './LineChart';
+import { LineChart, yearEnds, type ChartRow } from './LineChart';
 
 export function Overview({ comparison, weights }: { comparison: Comparison; weights: Weights }) {
   const last = comparison.points.at(-1)!;
   const gap = last.portfolio - last.index;
   const { portfolioRate, indexRate } = comparison;
   const rows: ChartRow[] = comparison.points.map(({ day, portfolio, index, ownMoney }) => ({ day, label: formatDay(day), values: { portfolio, index, ownMoney } }));
-  const yearEnds = rows.filter((r, i) => yearOf(r.day) !== (rows[i + 1] && yearOf(rows[i + 1]!.day)));
   return (
     <>
       <h2 className="answer">
@@ -22,7 +21,7 @@ export function Overview({ comparison, weights }: { comparison: Comparison; weig
         <div className="tile"><div>Your own money in</div><b>{money(last.ownMoney)}</b><small>Buys less sales, dividends and franking credits</small></div>
       </div>
       <section className="card">
-        <LineChart rows={rows} tableRows={yearEnds} description="Portfolio value over time against the same money in your index."
+        <LineChart rows={rows} tableRows={yearEnds(rows)} description="Portfolio value over time against the same money in your index."
           series={[
             { key: 'portfolio', name: 'Your portfolio', tone: 'main' },
             { key: 'index', name: 'Same money in your index', tone: 'second' },
