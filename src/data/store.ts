@@ -8,6 +8,8 @@ export interface CashPlan {
   living: number | null;
   /** Share of the portfolio taken out each year in the drawing case. */
   drawRate: number;
+  /** Estimate dividends from each share's own growth, or from an average of past years. */
+  basis: 'growth' | 'average';
   /** Years of past dividends to average. */
   averageYears: number;
 }
@@ -32,7 +34,7 @@ export const startingState = (): Saved => ({
   typedPrices: [],
   weights: { us: 60, asx: 40 },
   plan: { annualReturn: 0.07, contribution: 1000, frequency: 'month', years: 20, inflation: 0.025, growContribution: true, todaysDollars: true },
-  cash: { living: null, drawRate: 0.04, averageYears: 3 },
+  cash: { living: null, drawRate: 0.04, basis: 'growth', averageYears: 3 },
 });
 
 /** Real files are never mixed with the made-up ones, so the first import clears the sample. */
@@ -55,7 +57,11 @@ function fromVersion1(text: string): Saved {
 export function load(): Saved {
   try {
     const text = localStorage.getItem(KEY);
-    if (text) return { ...startingState(), ...(JSON.parse(text) as Partial<Saved>) };
+    if (text) {
+      const start = startingState();
+      const saved = JSON.parse(text) as Partial<Saved>;
+      return { ...start, ...saved, cash: { ...start.cash, ...saved.cash } };
+    }
     const old = localStorage.getItem(OLD_KEY);
     if (old) return fromVersion1(old);
   } catch {
