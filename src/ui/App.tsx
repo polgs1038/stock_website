@@ -7,9 +7,10 @@ import { checkTrades } from '../engine/tradeCheck';
 import { DataPage } from './DataPage';
 import { IndexPicker } from './IndexPicker';
 import { Overview } from './Overview';
+import { Projection } from './Projection';
 import { Trades } from './Trades';
 
-const PAGES = { overview: 'Overview', trades: 'Trades', data: 'Data' } as const;
+const PAGES = { overview: 'Overview', trades: 'Trades', projection: 'Projection', data: 'Data' } as const;
 type Page = keyof typeof PAGES;
 
 export function App() {
@@ -39,6 +40,7 @@ export function App() {
   const importFile = (kind: FileKind, text: string) => {
     update({ ...state, typedPrices: sample ? [] : state.typedPrices, imported: { ...state.imported, [kind]: text } });
   };
+  const latest = data.valuations.at(-1);
   const need = !data.trades.length ? 'your trades' : !index ? 'index levels' : null;
 
   return (
@@ -54,17 +56,18 @@ export function App() {
       {sample && <p className="notice">This is a made-up portfolio with made-up prices. Import your own on the Data page.</p>}
       {unsaved && <p className="notice">This browser won’t save your changes, so they’ll be gone when you close the page.</p>}
       {check?.warnings.map((w) => <p className="notice" key={w}>{w}</p>)}
-      {page !== 'data' && index && <IndexPicker keys={Object.keys(weights).length === keys.length ? Object.keys(weights) : keys} weights={weights} onChange={(w) => update({ ...state, weights: w })} />}
+      {(page === 'overview' || page === 'trades') && index && <IndexPicker keys={Object.keys(weights).length === keys.length ? Object.keys(weights) : keys} weights={weights} onChange={(w) => update({ ...state, weights: w })} />}
       {page === 'overview' && (comparison && !need
         ? <Overview comparison={comparison} weights={weights} />
         : <p className="empty">Import {need ?? (data.valuations.length ? 'index levels that cover all your dates' : 'your portfolio values')} on the Data page to see this.</p>)}
       {page === 'trades' && (check && !need ? <Trades check={check} weights={weights} /> : <p className="empty">Import {need} on the Data page to see this.</p>)}
+      {page === 'projection' && <Projection start={latest ? { day: latest.day, value: latest.portfolio } : null} plan={state.plan} onChange={(plan) => update({ ...state, plan })} />}
       {page === 'data' && (
         <DataPage files={files} sample={sample} holdings={check?.holdings ?? []} lastDay={index?.end ?? null} onFile={importFile}
           onPrice={(p) => update({ ...state, typedPrices: [...state.typedPrices, p] })}
           onReset={() => { clear(); setState(startingState()); setUnsaved(false); }} />
       )}
-      <footer>For checking past results. Not financial advice.</footer>
+      <footer>General information only. Not financial advice.</footer>
     </main>
   );
 }
