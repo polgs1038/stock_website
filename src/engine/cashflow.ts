@@ -1,4 +1,3 @@
-import { yearOf } from './dates';
 import type { ProjectionPoint } from './projection';
 import type { Holding } from './tradeCheck';
 import type { Day, Dividend, Valuation } from './types';
@@ -36,25 +35,24 @@ export function expectedIncome(holdings: Holding[], dividends: Dividend[], asOf:
     .sort((a, b) => (b.income ?? -1) - (a.income ?? -1));
 }
 
-export interface YearIncome {
-  /** The year it ends in: 2026 is July 2025 to June 2026. */
-  year: number;
+export interface PastIncome {
+  day: Day;
+  /** Dividends received in the 12 months up to this day. */
   dividends: number;
-  partial: boolean;
 }
 
-/** Dividends received in each Australian financial year, from the running totals. */
-export function incomeByFinancialYear(valuations: Valuation[]): YearIncome[] {
-  const financialYear = (day: Day) => yearOf(day + 184); // 1 July is 184 days before 1 January.
-  const totals = new Map<number, number>();
-  for (const v of valuations) totals.set(financialYear(v.day), v.dividends);
-  let before = 0;
+/** Yearly dividends month by month, counting back from the latest value. Oldest first. */
+export function pastIncome(valuations: Valuation[]): PastIncome[] {
+  const first = valuations[0];
   const last = valuations.at(-1);
-  return [...totals].map(([year, total]) => {
-    const dividends = total - before;
-    before = total;
-    return { year, dividends, partial: last != null && year === financialYear(last.day) };
-  });
+  if (!first || !last) return [];
+  const paidBy = (day: Day) => valuations.findLast((v) => v.day <= day)?.dividends ?? 0;
+  const points: PastIncome[] = [];
+  for (let month = 0; ; month++) {
+    const day = Math.round(last.day - (month * YEAR) / 12);
+    if (day < first.day) return points.reverse();
+    points.push({ day, dividends: paidBy(day) - paidBy(Math.round(day - YEAR)) });
+  }
 }
 
 type Case = 'value' | 'low' | 'high';

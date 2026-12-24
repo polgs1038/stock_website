@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expectedIncome, firstYearCovered, incomeByFinancialYear } from './cashflow';
+import { expectedIncome, firstYearCovered, pastIncome } from './cashflow';
 import { parseDay } from './dates';
 import { project } from './projection';
 import type { Holding } from './tradeCheck';
@@ -29,14 +29,15 @@ describe('expected income', () => {
   });
 });
 
-describe('income by financial year', () => {
-  it('splits running totals at 30 June and marks the current year', () => {
+describe('past income', () => {
+  it('adds up the 12 months before each point', () => {
     const v = (date: string, dividends: number) => ({ day: day(date), portfolio: 0, dividends, franking: 0 });
-    expect(incomeByFinancialYear([v('2023-06-30', 100), v('2023-07-01', 100), v('2024-06-30', 350), v('2024-07-01', 360)])).toEqual([
-      { year: 2023, dividends: 100, partial: false },
-      { year: 2024, dividends: 250, partial: false },
-      { year: 2025, dividends: 10, partial: true },
-    ]);
+    const points = pastIncome([v('2022-01-01', 0), v('2022-07-01', 100), v('2023-02-01', 160), v('2023-09-01', 200), v('2024-01-01', 200)]);
+    expect(points).toHaveLength(25);
+    expect(points.at(-1)).toEqual({ day: day('2024-01-01'), dividends: 100 });
+    expect(points.at(-13)!.dividends).toBe(100);
+    expect(points[0]!.dividends).toBe(0);
+    expect(pastIncome([])).toEqual([]);
   });
 });
 
