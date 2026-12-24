@@ -4,7 +4,7 @@ import { project, RETURN_SPREAD, type Plan } from '../engine/projection';
 import type { Holding } from '../engine/tradeCheck';
 import type { Dividend, Valuation } from '../engine/types';
 import type { CashPlan } from '../data/store';
-import { money, percent, roughMoney } from './format';
+import { money, percent, roughMoney, shortPercent } from './format';
 import { LineChart, type ChartRow } from './LineChart';
 import { NumberField } from './NumberField';
 
@@ -54,7 +54,7 @@ export function Cashflow({ holdings, dividends, valuations, plan, cash, onChange
   };
   const when = (n: number | null) => (n == null ? `Not within ${LONGEST} years` : n === 0 ? 'Now' : `${year(n)}`);
 
-  const drawText = percent(cash.drawRate, 1).replace('.0%', '%');
+  const drawText = shortPercent(cash.drawRate);
 
   return (
     <>
@@ -73,7 +73,7 @@ export function Cashflow({ holdings, dividends, valuations, plan, cash, onChange
         <NumberField id="draw" label="Or draw each year (%)" value={+(cash.drawRate * 100).toFixed(2)} min={0.1} max={20} onChange={(v) => set({ drawRate: v / 100 })} />
       </form>
       <p className="muted plan-line">
-        Uses your projection: {percent(plan.annualReturn, 2).replace(/\.?0+%$/, '%')} a year, adding {money(plan.contribution)} a {plan.frequency}, {percent(plan.inflation, 2).replace(/\.?0+%$/, '%')} inflation.{' '}
+        Uses your projection: {shortPercent(plan.annualReturn)} a year, adding {money(plan.contribution)} a {plan.frequency}, {shortPercent(plan.inflation)} inflation.{' '}
         <button type="button" className="link" onClick={onEditPlan}>Change</button>
       </p>
 
