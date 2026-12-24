@@ -4,6 +4,9 @@ export const money = (v: number): string => `${Math.round(v) < 0 ? '−' : ''}$$
 export const signedMoney = (v: number): string => (Math.round(v) > 0 ? '+' : '') + money(v);
 export const percent = (v: number, digits = 1): string => `${v < 0 ? '−' : ''}${(Math.abs(v) * 100).toFixed(digits)}%`;
 
+/** Up to two decimals, with no trailing zeros: 4%, 3.75%. */
+export const shortPercent = (v: number): string => `${+(v * 100).toFixed(2)}%`;
+
 /** Three significant figures, for estimates that shouldn't look exact. */
 export const roughMoney = (v: number): string => money(+v.toPrecision(3));
 

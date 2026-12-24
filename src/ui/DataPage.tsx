@@ -98,8 +98,8 @@ function PriceRow({ holding: h, lastDay, onPrice }: { holding: Holding; lastDay:
   return (
     <tr>
       <td><strong>{h.code}</strong><small>{h.name}</small></td>
-      <td className="n">{h.qty ? +h.qty.toFixed(3) : 'Sold'}</td>
-      <td className="n">{h.lastPrice ? <>${+h.lastPrice.price.toFixed(4)}<small>{formatDay(h.lastPrice.day)}</small></> : 'None'}</td>
+      <td className="n">{h.qty ? h.qty.toLocaleString('en-AU', { maximumFractionDigits: 3 }) : 'Sold'}</td>
+      <td className="n">{h.lastPrice ? <>${h.lastPrice.price.toLocaleString('en-AU', { maximumFractionDigits: 4 })}<small>{formatDay(h.lastPrice.day)}</small></> : 'None'}</td>
       <td>
         <form className="price" onSubmit={submit}>
           <input type="number" min="0" step="any" required value={price} onChange={(e) => setPrice(e.target.value)} aria-label={`New price for ${h.code}`} />
