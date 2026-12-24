@@ -128,6 +128,46 @@ describe('checking buys', () => {
   });
 });
 
+describe('dividends', () => {
+  const flat = new IndexLine([day('2020-01-01'), day('2024-01-01')], [100, 100]);
+  const paid = (code: string, date: string, amount: number) => ({ code, day: day(date), amount });
+  const price = (code: string, date: string, p: number) => ({ code, day: day(date), price: p });
+
+  it('counts dividends between the buy and the end, and grows them with the index', () => {
+    const t = trades('A,2020-01-01,Buy,100,10,0,AUD,\n');
+    const pays = [paid('A', '2020-01-01', 5), paid('A', '2021-01-01', 1), paid('A', '2023-01-01', 5)];
+    const { buys, noDividends } = checkTrades(t, [price('A', '2022-01-01', 10)], doubling, pays);
+    expect(buys[0]!.dividends).toBeCloseTo(100);
+    expect(buys[0]).toMatchObject({ verdict: 'loss', flipYield: null });
+    expect(noDividends).toEqual([]);
+    const early = checkTrades(t, [price('A', '2021-01-01', 10)], doubling, [paid('A', '2020-07-02', 1)]).buys[0]!;
+    expect(early.dividends).toBeCloseTo(100 * Math.SQRT2, 0);
+  });
+  it('pays sold units up to the sale only', () => {
+    const t = trades('A,2020-01-01,Buy,100,10,0,AUD,\nA,2021-01-01,Sell,-40,10,0,AUD,\n');
+    const { buys, sells } = checkTrades(t, [price('A', '2022-01-01', 10)], flat, [paid('A', '2021-01-01', 1), paid('A', '2021-06-01', 1)]);
+    expect(buys[0]!.dividends).toBeCloseTo(100 + 60);
+    expect(sells[0]!.dividends).toBeCloseTo(40);
+  });
+  it('follows units through splits and mergers', () => {
+    const t = trades('A,2020-01-01,Buy,10,100,0,AUD,\nA,2021-01-01,Split,90,,,AUD,\nA,2022-01-01,Merge (Cancel),-100,10,,AUD,\nB,2022-01-01,Merge buy,50,,,AUD,\n');
+    const pays = [paid('A', '2020-06-01', 2), paid('A', '2021-06-01', 0.1), paid('A', '2022-06-01', 9), paid('B', '2022-06-01', 1)];
+    expect(checkTrades(t, [price('B', '2023-01-01', 20)], flat, pays).buys[0]!.dividends).toBeCloseTo(20 + 10 + 50);
+  });
+  it('takes a zero to mean the share pays none', () => {
+    const t = trades('A,2020-01-01,Buy,100,10,0,AUD,\n');
+    const p = [price('A', '2021-01-01', 19)];
+    expect(checkTrades(t, p, doubling, [paid('A', '2020-01-01', 0)]).buys[0]!.verdict).toBe('loss');
+    expect(checkTrades(t, p, doubling).noDividends).toEqual(['A']);
+  });
+  it('can leave franking credits out of the index', () => {
+    const market = parseMarket('date,asx,asx_cash\n2020-01-01,100,100\n2020-01-15,110,105\n').data;
+    expect(Object.keys(market.levels)).toEqual(['asx']);
+    expect(blend(market, { asx: 1 }).at(day('2020-01-15'))).toBeCloseTo(1.1);
+    expect(blend(market, { asx: 1 }, false).at(day('2020-01-15'))).toBeCloseTo(1.05);
+  });
+});
+
 describe('checking sales', () => {
   const t = trades('A,2020-01-01,Buy,100,10,0,AUD,\nA,2020-01-01,Sell,-100,10,0,AUD,\n');
   it('is good when the shares went on to lag the index', () => {

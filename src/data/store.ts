@@ -1,29 +1,45 @@
 import { isSample, startingFiles } from '@dataset';
 import type { PricePoint, Weights } from '../engine/types';
-import type { Files } from './files';
+import { NO_FILES, type FileKind, type Files } from './files';
 
-/** Everything one person's portfolio needs. A database per login can replace this file later. */
+/** What one person has changed. A database per login can replace this file later. */
 export interface Saved {
-  files: Files;
+  /** Files the person imported. Anything else comes from the starting data, so updates to that still show. */
+  imported: Partial<Files>;
   /** Prices typed in on the Data page. */
   typedPrices: PricePoint[];
   weights: Weights;
-  sample: boolean;
 }
 
-const KEY = isSample ? 'portfolio-check:v1' : 'portfolio-check:private:v1';
+const PREFIX = isSample ? 'portfolio-check' : 'portfolio-check:private';
+const KEY = `${PREFIX}:v2`;
+const OLD_KEY = `${PREFIX}:v1`;
 
-export const startingState = (): Saved => ({
-  files: startingFiles,
-  typedPrices: [],
-  weights: { us: 60, asx: 40 },
-  sample: isSample,
-});
+export const startingState = (): Saved => ({ imported: {}, typedPrices: [], weights: { us: 60, asx: 40 } });
+
+/** Real files are never mixed with the made-up ones, so the first import clears the sample. */
+export const showsSample = (state: Saved): boolean => isSample && Object.keys(state.imported).length === 0;
+export function currentFiles(state: Saved): Files {
+  return { ...(isSample && !showsSample(state) ? NO_FILES : startingFiles), ...state.imported };
+}
+
+/** Version 1 saved every file, imported or not. Index levels are dropped, because they came with the page. */
+function fromVersion1(text: string): Saved {
+  const old = JSON.parse(text) as { files?: Partial<Files>; typedPrices?: PricePoint[]; weights?: Weights; sample?: boolean };
+  const state = { ...startingState(), typedPrices: old.typedPrices ?? [], weights: old.weights ?? startingState().weights };
+  if (old.sample) return state;
+  for (const [kind, file] of Object.entries(old.files ?? {}) as [FileKind, string][]) {
+    if (file && file !== startingFiles[kind] && (isSample || kind !== 'market')) state.imported[kind] = file;
+  }
+  return state;
+}
 
 export function load(): Saved {
   try {
     const text = localStorage.getItem(KEY);
     if (text) return { ...startingState(), ...(JSON.parse(text) as Partial<Saved>) };
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) return fromVersion1(old);
   } catch {
     // Storage can be blocked or damaged. Start fresh instead.
   }
@@ -43,6 +59,7 @@ export function save(state: Saved): boolean {
 export function clear(): void {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(OLD_KEY);
   } catch {
     // Nothing was saved.
   }
