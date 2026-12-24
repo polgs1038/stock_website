@@ -1,4 +1,5 @@
 import { isSample, startingFiles } from '@dataset';
+import type { Plan } from '../engine/projection';
 import type { PricePoint, Weights } from '../engine/types';
 import { NO_FILES, type FileKind, type Files } from './files';
 
@@ -9,13 +10,19 @@ export interface Saved {
   /** Prices typed in on the Data page. */
   typedPrices: PricePoint[];
   weights: Weights;
+  plan: Plan;
 }
 
 const PREFIX = isSample ? 'portfolio-check' : 'portfolio-check:private';
 const KEY = `${PREFIX}:v2`;
 const OLD_KEY = `${PREFIX}:v1`;
 
-export const startingState = (): Saved => ({ imported: {}, typedPrices: [], weights: { us: 60, asx: 40 } });
+export const startingState = (): Saved => ({
+  imported: {},
+  typedPrices: [],
+  weights: { us: 60, asx: 40 },
+  plan: { annualReturn: 0.07, contribution: 1000, frequency: 'month', years: 20, inflation: 0.025, growContribution: true, todaysDollars: true },
+});
 
 /** Real files are never mixed with the made-up ones, so the first import clears the sample. */
 export const showsSample = (state: Saved): boolean => isSample && Object.keys(state.imported).length === 0;

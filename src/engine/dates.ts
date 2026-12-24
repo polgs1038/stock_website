@@ -28,4 +28,6 @@ export function monthOf(day: Day): number {
   return d.getUTCFullYear() * 12 + d.getUTCMonth();
 }
 
+export const yearOf = (day: Day): number => new Date(day * MS).getUTCFullYear();
+
 export const yearsBetween = (from: Day, to: Day): number => (to - from) / 365.25;
