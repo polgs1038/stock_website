@@ -46,14 +46,15 @@ export class IndexLine {
 
 /**
  * One index made from several, reset to the chosen weights at the first date of each month.
+ * Pass franking = false to leave franking credits out where the data allows it.
  * Between resets each part drifts with its own market, as it would in a real portfolio.
  */
-export function blend(market: Market, weights: Weights): IndexLine {
+export function blend(market: Market, weights: Weights, franking = true): IndexLine {
   const parts = Object.entries(weights).filter(([, w]) => w > 0);
   const total = parts.reduce((sum, [, w]) => sum + w, 0);
   if (!total) throw new Error('At least one index needs a weight above zero.');
   const series = parts.map(([key, w]) => {
-    const levels = market.levels[key];
+    const levels = (franking ? undefined : market.cashLevels[key]) ?? market.levels[key];
     if (!levels) throw new Error(`No data for the index "${key}".`);
     return { levels, weight: w / total };
   });

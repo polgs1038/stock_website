@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { NO_FILES, readFiles, type FileKind } from '../data/files';
-import { clear, load, save, startingState, type Saved } from '../data/store';
+import { readFiles, type FileKind } from '../data/files';
+import { clear, currentFiles, load, save, showsSample, startingState, type Saved } from '../data/store';
 import { blend } from '../engine/blend';
 import { compareWithIndex } from '../engine/portfolio';
 import { checkTrades } from '../engine/tradeCheck';
@@ -21,7 +21,9 @@ export function App() {
     setUnsaved(!save(next));
   };
 
-  const data = useMemo(() => readFiles(state.files), [state.files]);
+  const files = useMemo(() => currentFiles(state), [state.imported]);
+  const sample = showsSample(state);
+  const data = useMemo(() => readFiles(files), [files]);
   const keys = Object.keys(data.market.levels);
   const weights = useMemo(() => {
     // Keep only weights for indexes that exist. Fall back to an even split.
@@ -31,13 +33,11 @@ export function App() {
     return Object.fromEntries(known.map((k) => [k, usable ? state.weights[k] ?? 0 : 1]));
   }, [data, state.weights]);
   const index = useMemo(() => (data.market.days.length ? blend(data.market, weights) : null), [data, weights]);
-  const check = useMemo(() => (index ? checkTrades(data.trades, [...data.prices, ...state.typedPrices], index) : null), [data, state.typedPrices, index]);
+  const check = useMemo(() => (index ? checkTrades(data.trades, [...data.prices, ...state.typedPrices], blend(data.market, weights, false), data.dividends) : null), [data, state.typedPrices, index, weights]);
   const comparison = useMemo(() => (index ? compareWithIndex(data.trades, data.valuations, index) : null), [data, index]);
 
   const importFile = (kind: FileKind, text: string) => {
-    // Never mix someone's real files with the made-up ones.
-    const base = state.sample ? { ...state, files: NO_FILES, typedPrices: [], sample: false } : state;
-    update({ ...base, files: { ...base.files, [kind]: text } });
+    update({ ...state, typedPrices: sample ? [] : state.typedPrices, imported: { ...state.imported, [kind]: text } });
   };
   const need = !data.trades.length ? 'your trades' : !index ? 'index levels' : null;
 
@@ -51,7 +51,7 @@ export function App() {
           ))}
         </nav>
       </header>
-      {state.sample && <p className="notice">This is a made-up portfolio with made-up prices. Import your own on the Data page.</p>}
+      {sample && <p className="notice">This is a made-up portfolio with made-up prices. Import your own on the Data page.</p>}
       {unsaved && <p className="notice">This browser won’t save your changes, so they’ll be gone when you close the page.</p>}
       {check?.warnings.map((w) => <p className="notice" key={w}>{w}</p>)}
       {page !== 'data' && index && <IndexPicker keys={Object.keys(weights).length === keys.length ? Object.keys(weights) : keys} weights={weights} onChange={(w) => update({ ...state, weights: w })} />}
@@ -60,7 +60,7 @@ export function App() {
         : <p className="empty">Import {need ?? (data.valuations.length ? 'index levels that cover all your dates' : 'your portfolio values')} on the Data page to see this.</p>)}
       {page === 'trades' && (check && !need ? <Trades check={check} weights={weights} /> : <p className="empty">Import {need} on the Data page to see this.</p>)}
       {page === 'data' && (
-        <DataPage files={state.files} sample={state.sample} holdings={check?.holdings ?? []} lastDay={index?.end ?? null} onFile={importFile}
+        <DataPage files={files} sample={sample} holdings={check?.holdings ?? []} lastDay={index?.end ?? null} onFile={importFile}
           onPrice={(p) => update({ ...state, typedPrices: [...state.typedPrices, p] })}
           onReset={() => { clear(); setState(startingState()); setUnsaved(false); }} />
       )}

@@ -28,7 +28,7 @@ Open the address it prints. You'll see a made-up portfolio.
 
 ## Real data stays out of this repository
 
-This repository is public. Real files go in `private/`, which Git ignores: `trades.csv`, `valuation.csv`, `market.csv` and `prices.csv`, in the same layout as the ones in `sample/`. Never publish `dist-private/`, because the data is inside the page.
+This repository is public. Real files go in `private/`, which Git ignores: `trades.csv`, `valuation.csv`, `market.csv`, `prices.csv` and `dividends.csv`, in the same layout as the ones in `sample/`. Never publish `dist-private/`, because the data is inside the page.
 
 ## Where things are
 
@@ -40,7 +40,8 @@ This repository is public. Real files go in `private/`, which Git ignores: `trad
 
 ## Known gaps
 
-- Share dividends aren't in the trade check. Trades whose result a yield of up to 8% a year could change are marked "Depends on dividends".
+- Where a share's dividends are missing, trades that a yield of up to 8% a year could change are marked "Depends on dividends".
+- Franking credits count in the portfolio comparison but not in the trade check.
 - Trades need a later price for the share. Without a price file, the check uses the prices in your later trades.
 - Sales are matched to the oldest units first. This isn't a tax record.
 - Spin-off shares aren't added back to the original buy.

@@ -8,6 +8,7 @@ const INFO: Record<FileKind, { title: string; about: string }> = {
   trades: { title: 'Trades', about: 'Columns: code, date, type, qty, price. Optional: name, brokerage, currency, fx, value_aud, group.' },
   valuation: { title: 'Portfolio values', about: 'Columns: date, portfolio. Optional running totals: dividends, franking.' },
   market: { title: 'Index levels', about: 'A date column, then one column of total return levels for each index, such as asx and us.' },
+  dividends: { title: 'Dividends', about: 'Columns: code, date, amount. The ex-dividend date and AUD paid per unit. Use 0 for a share that pays none.' },
   prices: { title: 'Share prices', about: 'Columns: code, date, price in AUD. One recent price per share is enough.' },
 };
 

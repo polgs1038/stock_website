@@ -46,11 +46,13 @@ export function Trades({ check, weights }: { check: TradeCheck; weights: Weights
         {side === 'buys' ? `${count(tally('win'), 'buy')} beat your index, ${tally('loss')} fell behind` : `${count(tally('win'), 'sale')} ${tally('win') === 1 ? 'was a good call' : 'were good calls'}, ${tally('loss')} ${tally('loss') === 1 ? 'wasn’t' : 'weren’t'}`}
       </h2>
       <p className="muted">
-        Another {tally('dividends')} depend on dividends.
+        {tally('dividends') > 0 && `${count(tally('dividends'), 'other trade')} ${tally('dividends') === 1 ? 'depends' : 'depend'} on dividends we don’t have.`}
         {(missing > 0 || early > 0) && ` Not judged: ${[missing && `${count(missing, 'trade')} missing a price or cost`, early && `${count(early, 'trade')} measured over less than three months`].filter(Boolean).join(', ')}.`}
         {side === 'buys' ? ` Compared with the same money in ${blendName(weights)}.` : ` A sale is a good call when the shares went on to do worse than ${blendName(weights)}.`}
       </p>
-      <p className="notice"><strong>Your shares’ dividends aren’t in these figures yet,</strong> but the index’s are. A trade is marked “Depends on dividends” when a yield of 8% a year or less would change the answer.</p>
+      {check.noDividends.length > 0 && (
+        <p className="notice"><strong>Dividends are missing for {check.noDividends.join(', ')}.</strong> Trades in those shares are marked “Depends on dividends” when a yield of 8% a year or less would change the answer.</p>
+      )}
       <label className="sort">Sort by{' '}
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="date">Newest first</option>
@@ -62,7 +64,7 @@ export function Trades({ check, weights }: { check: TradeCheck; weights: Weights
         <table>
           <thead>
             <tr>
-              <th>{side === 'buys' ? 'Bought' : 'Sold'}</th><th>Result</th><th className="n">Before dividends</th>
+              <th>{side === 'buys' ? 'Bought' : 'Sold'}</th><th>Result</th><th className="n">Difference</th>
               <th className="n">Amount</th><th className="n">Shares became</th><th className="n">Index became</th><th>Measured to</th>
             </tr>
           </thead>
@@ -75,7 +77,7 @@ export function Trades({ check, weights }: { check: TradeCheck; weights: Weights
                   <>
                     <td className="n"><strong>{signedMoney(r.difference)}</strong></td>
                     <td className="n">{money(r.measured)}{r.reason && <small>of {money(Math.abs(r.trade.value))}</small>}</td>
-                    <td className="n">{money(r.shares)}</td>
+                    <td className="n">{money(r.shares)}{r.dividends >= 0.5 && <small>{money(r.dividends)} from dividends</small>}</td>
                     <td className="n">{money(r.index)}</td>
                     <td>{formatDay(r.measuredTo!)}</td>
                   </>
@@ -89,6 +91,7 @@ export function Trades({ check, weights }: { check: TradeCheck; weights: Weights
         <summary>How this is worked out</summary>
         <p>Buys: each buy is compared with the same money in your index from the same day. Shares you later sold are measured to the day you sold them, oldest shares first. Shares you still hold are measured to the latest price available.</p>
         <p>Sales: your sale money goes into your index on the day you sold, and is compared with what the shares would have been worth at the latest price available.</p>
+        <p>Dividends: each one goes into your index on its ex-dividend date, so both sides stay invested. Franking credits are left out of both sides here when the index file allows it, and tax isn’t included.</p>
         <p>Brokerage is included for your trades. When there is no current price, the latest price comes from your own later trades in that share, so check the “Measured to” date. Trades measured over less than three months aren’t judged. Shares received in a spin-off aren’t added back to the original buy.</p>
       </details>
     </>

@@ -22,6 +22,8 @@ export interface Trade {
 export interface Market {
   days: Day[];
   levels: Record<string, number[]>;
+  /** The same indexes without franking credits, where they are given separately. */
+  cashLevels: Record<string, number[]>;
 }
 
 /** Portfolio value on each date, with dividends and franking credits received so far. */
@@ -38,11 +40,19 @@ export interface PricePoint {
   price: number;
 }
 
+/** A cash dividend in AUD for each unit held, by ex-dividend date. An amount of 0 records that a share pays none. */
+export interface Dividend {
+  code: string;
+  day: Day;
+  amount: number;
+}
+
 export interface Dataset {
   trades: Trade[];
   market: Market;
   valuations: Valuation[];
   prices: PricePoint[];
+  dividends: Dividend[];
 }
 
 /** Share of each index in the blend. Weights are scaled to add to 1. */

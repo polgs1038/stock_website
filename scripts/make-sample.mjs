@@ -43,6 +43,7 @@ const held = Object.fromEntries(Object.keys(shares).map((c) => [c, 0]));
 const factor = Object.fromEntries(Object.keys(shares).map((c) => [c, 1]));
 const trades = ['code,name,date,type,qty,price,currency,brokerage,fx,value_aud,group'];
 const valuation = ['date,portfolio,dividends,franking'];
+const paid = ['code,date,amount'];
 let dividends = 0;
 let franking = 0;
 for (let w = 0; w < WEEKS; w++) {
@@ -66,9 +67,11 @@ for (let w = 0; w < WEEKS; w++) {
     const v = held[code] * s.price[w] * factor[code];
     value += v;
     if (w % 26 === 20) {
-      const paid = (v * s.yield) / 2;
-      dividends += paid;
-      if (s.group === 'Equities - Aus') franking += paid * 0.3;
+      const perUnit = (s.price[w] * factor[code] * s.yield) / 2;
+      // Banksia Mining's dividends are left out, to show what a gap looks like.
+      if (code !== 'BNKS') paid.push([code, iso(START + 7 * w), perUnit.toFixed(4)].join(','));
+      dividends += perUnit * held[code];
+      if (s.group === 'Equities - Aus') franking += perUnit * held[code] * 0.3;
     }
   }
   valuation.push([iso(START + 7 * w), Math.round(value), Math.round(dividends), Math.round(franking)].join(','));
@@ -78,6 +81,6 @@ const lastDay = iso(START + 7 * (WEEKS - 1));
 // Wattle Bank is left without a current price, to show what a gap looks like.
 const prices = ['code,date,price', ...['BNKS', 'KOAL', 'WMBT', 'PLTY'].map((c) => [c, lastDay, (shares[c].price[WEEKS - 1] * factor[c]).toFixed(2)].join(','))];
 
-for (const [file, lines] of Object.entries({ trades, market, valuation, prices })) {
+for (const [file, lines] of Object.entries({ trades, market, valuation, prices, dividends: paid })) {
   writeFileSync(new URL(`../sample/${file}.csv`, import.meta.url), lines.join('\n') + '\n');
 }

@@ -1,5 +1,5 @@
 import { parseDay } from './dates';
-import type { Market, PricePoint, Trade, TradeType, Valuation } from './types';
+import type { Dividend, Market, PricePoint, Trade, TradeType, Valuation } from './types';
 
 export interface Parsed<T> {
   data: T;
@@ -122,7 +122,7 @@ export function parseTrades(text: string): Parsed<Trade[]> {
   return { data: trades, errors };
 }
 
-/** One date column plus one column per index. */
+/** One date column plus one column per index. A column such as asx_cash is the asx index without franking credits. */
 export function parseMarket(text: string): Parsed<Market> {
   const { rows, header, errors } = readRows(text, ['date']);
   const keys = header.filter((h) => h && h !== 'date');
@@ -137,8 +137,13 @@ export function parseMarket(text: string): Parsed<Market> {
   }
   good.sort((a, b) => a.day - b.day);
   if (good.some((g, i) => i > 0 && g.day === good[i - 1]!.day)) errors.push('The same date appears twice.');
+  const columns = keys.map((k, i) => [k, good.map((g) => g.levels[i]!)] as const);
   return {
-    data: { days: good.map((g) => g.day), levels: Object.fromEntries(keys.map((k, i) => [k, good.map((g) => g.levels[i]!)])) },
+    data: {
+      days: good.map((g) => g.day),
+      levels: Object.fromEntries(columns.filter(([k]) => !k.endsWith('_cash'))),
+      cashLevels: Object.fromEntries(columns.filter(([k]) => k.endsWith('_cash')).map(([k, v]) => [k.slice(0, -5), v])),
+    },
     errors,
   };
 }
@@ -165,6 +170,19 @@ export function parsePrices(text: string): Parsed<PricePoint[]> {
     const price = num(row.get('price'));
     if (!code || day == null || price == null || price < 0) errors.push(`Line ${row.line}: needs a code, a date and a price.`);
     else data.push({ code, day, price });
+  }
+  return { data, errors };
+}
+
+export function parseDividends(text: string): Parsed<Dividend[]> {
+  const { rows, errors } = readRows(text, ['code', 'date', 'amount']);
+  const data: Dividend[] = [];
+  for (const row of rows) {
+    const code = row.get('code').toUpperCase();
+    const day = parseDay(row.get('date'));
+    const amount = num(row.get('amount'));
+    if (!code || day == null || amount == null || amount < 0) errors.push(`Line ${row.line}: needs a code, a date and an amount.`);
+    else data.push({ code, day, amount });
   }
   return { data, errors };
 }
