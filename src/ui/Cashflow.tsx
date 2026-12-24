@@ -1,12 +1,11 @@
-import { expectedIncome, firstYearCovered, incomeByFinancialYear } from '../engine/cashflow';
-import { yearOf } from '../engine/dates';
+import { expectedIncome, firstYearCovered, pastIncome } from '../engine/cashflow';
+import { formatDay, yearOf } from '../engine/dates';
 import { project, RETURN_SPREAD, type Plan } from '../engine/projection';
 import type { Holding } from '../engine/tradeCheck';
 import type { Dividend, Valuation } from '../engine/types';
 import type { CashPlan } from '../data/store';
-import { BarChart } from './BarChart';
 import { money, percent, roughMoney } from './format';
-import { LineChart } from './LineChart';
+import { LineChart, type ChartRow } from './LineChart';
 import { NumberField } from './NumberField';
 
 /** Shown until someone enters their own. It is marked as an example on the page. */
@@ -40,18 +39,21 @@ export function Cashflow({ holdings, dividends, valuations, plan, cash, onChange
   const byDrawing = firstYearCovered(points, cash.drawRate, living);
   const found = [byDividends, byDrawing].filter((n) => n != null);
   const shown = Math.min(LONGEST, Math.max(10, ...found.map((n) => n + 5)));
-  const rows = points.slice(0, shown + 1).map((p) => ({
+  const past = pastIncome(valuations);
+  const future: ChartRow[] = points.slice(0, shown + 1).map((p) => ({
     day: now.day + p.year * 365.25,
     label: p.year ? `${year(p.year)}, in ${p.year} ${p.year === 1 ? 'year' : 'years'}` : 'Now',
-    values: { dividends: p.value * rate, draw: p.value * cash.drawRate, living },
+    values: { received: p.year ? undefined : past.at(-1)?.dividends, expected: p.value * rate, draw: p.value * cash.drawRate, living },
   }));
+  const history: ChartRow[] = past.slice(0, -1).map((p) => ({ day: p.day, label: `Year to ${formatDay(p.day)}`, values: { received: p.dividends } }));
+  // The table shows one past row a year, counting back from now.
+  const yearly = history.filter((_, i) => (history.length - i) % 12 === 0);
   const range = (r: number) => {
     const text = (n: number | null) => (n == null ? `not within ${LONGEST} years` : n === 0 ? 'already' : `${year(n)}`);
     return `Returns ${RETURN_SPREAD * 100} points lower: ${text(firstYearCovered(points, r, living, 'low'))}. Higher: ${text(firstYearCovered(points, r, living, 'high'))}.`;
   };
   const when = (n: number | null) => (n == null ? `Not within ${LONGEST} years` : n === 0 ? 'Now' : `${year(n)}`);
 
-  const history = incomeByFinancialYear(valuations);
   const drawText = percent(cash.drawRate, 1).replace('.0%', '%');
 
   return (
@@ -87,27 +89,16 @@ export function Cashflow({ holdings, dividends, valuations, plan, cash, onChange
         <div className="tile"><div>Drawing {drawText} a year</div><b>{when(byDrawing)}</b><small>Dividends plus selling some shares. {range(cash.drawRate)}</small></div>
       </div>
       <section className="card">
-        <h3>Future cashflow against living costs</h3>
-        <LineChart rows={rows} description="Yearly dividends and drawings against living costs, in today’s dollars."
+        <h3>Your cashflow, past and future</h3>
+        <LineChart rows={[...history, ...future]} tableRows={[...yearly, ...future]} marker={{ day: now.day, label: 'Today' }}
+          description="Dividends received each year so far, then expected dividends and drawings against living costs."
           series={[
-            { key: 'dividends', name: 'Dividends a year', tone: 'main' },
-            { key: 'draw', name: `Drawing ${drawText} a year`, tone: 'second' },
+            { key: 'received', name: 'Dividends received', tone: 'main' },
+            { key: 'expected', name: 'Expected dividends', tone: 'main', dashed: true },
+            { key: 'draw', name: `Drawing ${drawText} a year`, tone: 'second', dashed: true },
             { key: 'living', name: 'Living costs', tone: 'plain' },
           ]} />
       </section>
-      {history.some((h) => h.dividends > 0) && (
-        <section className="card gap">
-          <h3>Dividends you’ve received</h3>
-          <p className="muted">By financial year ending 30 June, without franking credits. The pale bar is this year so far.</p>
-          <BarChart bars={history.map((h) => ({
-            key: `${h.year}`,
-            label: `${h.year}`,
-            detail: `July ${h.year - 1} to ${h.partial ? 'now' : `June ${h.year}`}`,
-            value: h.dividends,
-            faded: h.partial,
-          }))} />
-        </section>
-      )}
       <section className="card gap">
         <h3>Where your dividends should come from</h3>
         {unknown.length > 0 && <p className="muted">No dividend data for {unknown.map((h) => h.code).join(', ')}, so nothing is counted for {unknown.length === 1 ? 'it' : 'them'}.</p>}
@@ -129,6 +120,7 @@ export function Cashflow({ holdings, dividends, valuations, plan, cash, onChange
       </section>
       <details className="notes">
         <summary>How this is worked out</summary>
+        <p>Dividends received: each point on the solid line adds up the 12 months before it, in the dollars of the time and without franking credits. Amounts after today are in today’s dollars.</p>
         <p>Expected dividends: each share you hold now is assumed to pay what it averaged over the years you chose. Fund payouts can swing a lot from year to year, so try the other averages too.</p>
         <p>Future years: your portfolio grows as on the Projection page, with dividends reinvested until you retire. Dividends stay the same share of its value.</p>
         <p>Drawing a set percentage is the usual “FIRE” approach. The common 4% starting point comes from US research into 30-year retirements, so a longer retirement may need less.</p>
