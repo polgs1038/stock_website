@@ -1,28 +1,33 @@
-import { yearOf } from '../engine/dates';
+import { formatDay, yearOf } from '../engine/dates';
 import { project, RETURN_SPREAD, type Frequency, type Plan } from '../engine/projection';
+import type { Valuation } from '../engine/types';
 import { money, roughMoney } from './format';
-import { LineChart } from './LineChart';
+import { LineChart, yearEnds, type ChartRow } from './LineChart';
 import { NumberField } from './NumberField';
 
 interface Props {
-  /** Latest portfolio value, or null when there is none. */
-  start: { day: number; value: number } | null;
+  /** Portfolio values so far, oldest first. The projection starts from the last one. */
+  valuations: Valuation[];
   plan: Plan;
   onChange: (plan: Plan) => void;
 }
 
 const RATES = { min: 0, max: 20 };
 
-export function Projection({ start, plan, onChange }: Props) {
+export function Projection({ valuations, plan, onChange }: Props) {
   const set = (change: Partial<Plan>) => onChange({ ...plan, ...change });
-  const from = start ?? { day: Math.floor(Date.now() / 86_400_000), value: 0 };
+  const latest = valuations.at(-1);
+  const from = latest ? { day: latest.day, value: latest.portfolio } : { day: Math.floor(Date.now() / 86_400_000), value: 0 };
   const points = project(from.value, plan);
   const end = points.at(-1)!;
-  const rows = points.map((p) => ({
+  const future: ChartRow[] = points.map((p) => ({
     day: from.day + p.year * 365.25,
     label: p.year ? `${yearOf(from.day) + p.year}, in ${p.year} ${p.year === 1 ? 'year' : 'years'}` : 'Now',
-    values: { value: p.value, low: p.low, high: p.high, putIn: p.putIn },
+    values: { past: p.year ? undefined : latest?.portfolio, value: p.value, low: p.low, high: p.high, putIn: p.putIn },
   }));
+  // The latest value is the first projected row, so the two lines meet there.
+  const history: ChartRow[] = valuations.map((v) => ({ day: v.day, label: formatDay(v.day), values: { past: v.portfolio } }));
+  const yearly = yearEnds(history).slice(0, -1);
   const spread = RETURN_SPREAD * 100;
   const rate = +(plan.annualReturn * 100).toFixed(2);
 
@@ -57,13 +62,20 @@ export function Projection({ start, plan, onChange }: Props) {
         <div className="tile"><div>Growth on top of what you put in</div><b>{roughMoney(end.value - end.putIn)}</b><small>{money(from.value)} now plus {money(end.putIn - from.value)} added</small></div>
       </div>
       <section className="card">
-        <LineChart rows={rows} description="Projected portfolio value by year."
-          series={[{ key: 'value', name: `At ${rate}% a year`, tone: 'main' }, { key: 'putIn', name: 'Now plus what you add', tone: 'plain' }]}
+        <h3>{latest ? 'Your portfolio, past and future' : 'Your projection'}</h3>
+        <LineChart rows={[...history.slice(0, -1), ...future]} tableRows={[...yearly, ...future]} marker={latest && { day: from.day, label: 'Today' }}
+          description={`${latest ? 'Portfolio value so far, then projected' : 'Projected portfolio'} value by year.`}
+          series={[
+            ...(latest ? [{ key: 'past', name: 'Your portfolio so far', tone: 'main' as const }] : []),
+            { key: 'value', name: `At ${rate}% a year`, tone: 'main', dashed: true },
+            { key: 'putIn', name: 'Now plus what you add', tone: 'plain' },
+          ]}
           band={{ low: 'low', high: 'high', lowName: `${spread} points lower`, highName: `${spread} points higher` }} />
       </section>
       <details className="notes">
         <summary>How this is worked out</summary>
-        <p>It starts from {start ? 'your latest portfolio value' : 'zero, because no portfolio values are loaded'} and grows it by the same return every year. What you add is spread evenly and goes in at the end of each month.</p>
+        <p>It starts from {latest ? 'your latest portfolio value' : 'zero, because no portfolio values are loaded'} and grows it by the same return every year. What you add is spread evenly and goes in at the end of each month.</p>
+        {latest && plan.todaysDollars && <p>The solid line shows what your portfolio was worth on each date, in the dollars of the time. Amounts after today are in today’s dollars.</p>}
         <p>The return should include dividends, because the projection assumes you reinvest them. Tax, fees and brokerage aren’t taken out, so use a lower return to allow for them.</p>
         <p>The starting numbers are examples, not a forecast for your shares.</p>
       </details>

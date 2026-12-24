@@ -62,7 +62,7 @@ export function App() {
         ? <Overview comparison={comparison} weights={weights} />
         : <p className="empty">Import {need ?? (data.valuations.length ? 'index levels that cover all your dates' : 'your portfolio values')} on the Data page to see this.</p>)}
       {page === 'trades' && (check && !need ? <Trades check={check} weights={weights} /> : <p className="empty">Import {need} on the Data page to see this.</p>)}
-      {page === 'projection' && <Projection start={latest ? { day: latest.day, value: latest.portfolio } : null} plan={state.plan} onChange={(plan) => update({ ...state, plan })} />}
+      {page === 'projection' && <Projection valuations={data.valuations} plan={state.plan} onChange={(plan) => update({ ...state, plan })} />}
       {page === 'cashflow' && (check && latest && !need
         ? <Cashflow holdings={check.holdings} dividends={data.dividends} valuations={data.valuations} plan={state.plan} cash={state.cash}
             onChange={(cash) => update({ ...state, cash })} onEditPlan={() => setPage('projection')} />
